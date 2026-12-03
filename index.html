@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Thư viện Ảnh</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f8fafc;
+        }
+        
+        /* CSS columns for Masonry layout */
+        .masonry-grid {
+            column-count: 1;
+            column-gap: 1.5rem;
+        }
+        @media (min-width: 640px) { .masonry-grid { column-count: 2; } }
+        @media (min-width: 768px) { .masonry-grid { column-count: 3; } }
+        @media (min-width: 1024px) { .masonry-grid { column-count: 4; } }
+
+        .media-card {
+            break-inside: avoid;
+            margin-bottom: 1.5rem;
+            position: relative;
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            background-color: #1e293b;
+        }
+
+        .media-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .media-card img {
+            width: 100%;
+            display: block;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+
+        .media-card:hover img {
+            transform: scale(1.05);
+        }
+
+        .media-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 40%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 1rem;
+            pointer-events: none;
+        }
+
+        .media-card:hover .media-overlay {
+            opacity: 1;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-40 bg-slate-900/80 backdrop-blur-md border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-slate-800 rounded-lg shadow-lg border border-slate-700">
+                        <i data-lucide="github" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <span class="text-xl font-bold text-white">GitGallery</span>
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <button id="btn-change-repo" onclick="showSetup()" class="hidden items-center gap-2 bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-full font-medium transition-all text-sm border border-slate-700">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Đổi Nguồn</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex flex-col relative">
+        
+        <!-- Setup View -->
+        <div id="setup-view" class="flex-1 flex items-center justify-center py-12 animate-fade-in">
+            <div class="bg-slate-800 p-8 rounded-2xl shadow-xl border border-slate-700 max-w-md w-full">
+                <div class="text-center mb-8">
+                    <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-700 mb-4 text-white">
+                        <i data-lucide="folder-git-2" class="w-8 h-8"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-white">Kết nối GitHub</h2>
+                    <p class="text-slate-400 text-sm mt-2">Nhập thông tin kho lưu trữ (repository) chứa ảnh của bạn. Yêu cầu kho lưu trữ phải ở chế độ Public.</p>
+                </div>
+
+                <form id="setup-form" onsubmit="handleSetup(event)">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-1">Tên người dùng GitHub</label>
+                            <input type="text" id="gh-user" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" placeholder="VD: octocat">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-1">Tên Repository</label>
+                            <input type="text" id="gh-repo" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" placeholder="VD: my-photo-gallery">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-1">Thư mục (Tùy chọn)</label>
+                            <input type="text" id="gh-path" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" placeholder="Để trống nếu ảnh ở thư mục gốc, VD: images/2024">
+                        </div>
+                    </div>
+                    
+                    <div class="mt-8">
+                        <button type="submit" id="btn-load" class="w-full bg-white text-slate-900 hover:bg-slate-200 px-4 py-3 rounded-lg font-bold transition-all shadow-lg flex items-center justify-center gap-2">
+                            <span>Tải Thư Viện</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loading-state" class="hidden flex-col items-center justify-center py-32 text-slate-400">
+            <i data-lucide="loader-2" class="w-10 h-10 animate-spin mb-4 text-white"></i>
+            <p class="text-lg">Đang kết nối tới GitHub API...</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="error-state" class="hidden flex-col items-center justify-center py-20 text-slate-400 bg-slate-800/30 rounded-2xl border border-red-500/30">
+            <i data-lucide="alert-triangle" class="w-12 h-12 text-red-400 mb-4"></i>
+            <p id="error-msg" class="text-lg font-medium text-white mb-2 text-center px-4">Không thể tải dữ liệu.</p>
+            <p class="text-sm mb-6 max-w-md text-center text-slate-400">Vui lòng kiểm tra lại tên người dùng, repository và đảm bảo repo này ở chế độ công khai (Public).</p>
+            <button onclick="showSetup()" class="bg-slate-700 hover:bg-slate-600 text-white px-6 py-2.5 rounded-lg transition-colors">
+                Thử lại
+            </button>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden flex-col items-center justify-center py-20 text-slate-400 bg-slate-800/30 rounded-2xl border border-slate-800 border-dashed">
+            <i data-lucide="image-off" class="w-12 h-12 text-slate-500 mb-4"></i>
+            <p class="text-lg font-medium text-slate-300 mb-2">Không tìm thấy ảnh</p>
+            <p class="text-sm max-w-md text-center">Đường dẫn này không có chứa tệp tin hình ảnh (.jpg, .png, .gif, .webp). Vui lòng thử thư mục khác.</p>
+        </div>
+
+        <!-- Gallery Header -->
+        <div id="gallery-header" class="hidden mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-white flex items-center gap-2">
+                    <span id="display-repo-name"></span>
+                </h1>
+                <p class="text-slate-400 text-sm mt-1 flex items-center gap-1">
+                    <i data-lucide="github" class="w-3.5 h-3.5"></i>
+                    <span id="display-user-name"></span>
+                    <span id="display-path-name" class="text-slate-500"></span>
+                </p>
+            </div>
+            <div class="text-sm text-slate-400 bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700">
+                <span id="image-count">0</span> ảnh
+            </div>
+        </div>
+
+        <!-- Gallery Grid -->
+        <div id="gallery-grid" class="masonry-grid hidden">
+            <!-- Images injected here -->
+        </div>
+
+    </main>
+
+    <!-- Lightbox Modal -->
+    <div id="lightbox" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/95 backdrop-blur-sm p-4 transition-opacity" onclick="closeLightbox()">
+        
+        <button class="absolute top-4 right-4 p-3 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors backdrop-blur-md z-10" onclick="closeLightbox(event)">
+            <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+        
+        <!-- Navigation Buttons -->
+        <button id="lb-prev" class="absolute left-4 p-3 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors backdrop-blur-md z-10" onclick="navigateLightbox(event, -1)">
+            <i data-lucide="chevron-left" class="w-6 h-6"></i>
+        </button>
+        
+        <button id="lb-next" class="absolute right-4 p-3 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors backdrop-blur-md z-10" onclick="navigateLightbox(event, 1)">
+            <i data-lucide="chevron-right" class="w-6 h-6"></i>
+        </button>
+
+        <div class="w-full max-w-6xl max-h-[90vh] flex flex-col items-center justify-center relative" onclick="event.stopPropagation()">
+            <img id="lightbox-img" src="" alt="" class="max-w-full max-h-[85vh] object-contain rounded-sm shadow-2xl transition-transform duration-300">
+            
+            <div class="mt-4 flex flex-col items-center">
+                <h3 id="lightbox-title" class="text-white text-lg font-medium tracking-wide"></h3>
+                <a id="lightbox-download" href="" target="_blank" download class="mt-2 text-sm text-slate-400 hover:text-white flex items-center gap-1 transition-colors">
+                    <i data-lucide="external-link" class="w-4 h-4"></i> Mở ảnh gốc
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let currentImages = [];
+        let currentLightboxIndex = 0;
+        const validExtensions = /\.(jpe?g|png|gif|webp|svg)$/i;
+
+        // UI Elements
+        const setupView = document.getElementById('setup-view');
+        const loadingState = document.getElementById('loading-state');
+        const errorState = document.getElementById('error-state');
+        const emptyState = document.getElementById('empty-state');
+        const galleryHeader = document.getElementById('gallery-header');
+        const galleryGrid = document.getElementById('gallery-grid');
+        const btnChangeRepo = document.getElementById('btn-change-repo');
+        
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImg = document.getElementById('lightbox-img');
+        const lightboxTitle = document.getElementById('lightbox-title');
+        const lightboxDownload = document.getElementById('lightbox-download');
+
+        // Load saved settings if any
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            
+            const savedUser = localStorage.getItem('gh-user');
+            const savedRepo = localStorage.getItem('gh-repo');
+            const savedPath = localStorage.getItem('gh-path');
+
+            if (savedUser && savedRepo) {
+                document.getElementById('gh-user').value = savedUser;
+                document.getElementById('gh-repo').value = savedRepo;
+                document.getElementById('gh-path').value = savedPath || '';
+                // Optional: Auto-load on visit
+                // fetchGitHubImages(savedUser, savedRepo, savedPath || '');
+            }
+        });
+
+        // Hide all views
+        function hideAllViews() {
+            setupView.classList.add('hidden');
+            loadingState.classList.add('hidden');
+            loadingState.classList.remove('flex');
+            errorState.classList.add('hidden');
+            errorState.classList.remove('flex');
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+            galleryHeader.classList.add('hidden');
+            galleryGrid.classList.add('hidden');
+        }
+
+        function showSetup() {
+            hideAllViews();
+            setupView.classList.remove('hidden');
+            btnChangeRepo.classList.add('hidden');
+            btnChangeRepo.classList.remove('flex');
+            galleryGrid.innerHTML = '';
+        }
+
+        async function handleSetup(e) {
+            e.preventDefault();
+            const user = document.getElementById('gh-user').value.trim();
+            const repo = document.getElementById('gh-repo').value.trim();
+            let path = document.getElementById('gh-path').value.trim();
+            
+            // Remove leading/trailing slashes from path
+            path = path.replace(/^\/+|\/+$/g, '');
+
+            // Save to localStorage
+            localStorage.setItem('gh-user', user);
+            localStorage.setItem('gh-repo', repo);
+            localStorage.setItem('gh-path', path);
+
+            await fetchGitHubImages(user, repo, path);
+        }
+
+        async function fetchGitHubImages(user, repo, path) {
+            hideAllViews();
+            loadingState.classList.remove('hidden');
+            loadingState.classList.add('flex');
+
+            const apiUrl = `https://api.github.com/repos/${user}/${repo}/contents/${path}`;
+
+            try {
+                const response = await fetch(apiUrl);
+                
+                if (!response.ok) {
+                    if (response.status === 404) throw new Error("Không tìm thấy kho lưu trữ hoặc đường dẫn.");
+                    if (response.status === 403) throw new Error("Đã vượt quá giới hạn truy cập API của GitHub.");
+                    throw new Error(response.statusText);
+                }
+
+                const data = await response.json();
+                
+                // If path points to a single file, data is an object, not array
+                const items = Array.isArray(data) ? data : [data];
+
+                // Filter for images
+                currentImages = items.filter(item => 
+                    item.type === 'file' && item.name.match(validExtensions)
+                );
+
+                renderGallery(user, repo, path);
+
+            } catch (error) {
+                console.error("GitHub API Error:", error);
+                hideAllViews();
+                document.getElementById('error-msg').innerText = error.message;
+                errorState.classList.remove('hidden');
+                errorState.classList.add('flex');
+                btnChangeRepo.classList.remove('hidden');
+                btnChangeRepo.classList.add('flex');
+            }
+        }
+
+        function renderGallery(user, repo, path) {
+            hideAllViews();
+            btnChangeRepo.classList.remove('hidden');
+            btnChangeRepo.classList.add('flex');
+
+            document.getElementById('display-repo-name').innerText = repo;
+            document.getElementById('display-user-name').innerText = user;
+            document.getElementById('display-path-name').innerText = path ? ` / ${path}` : '';
+            document.getElementById('image-count').innerText = currentImages.length;
+            
+            galleryHeader.classList.remove('hidden');
+            galleryHeader.classList.add('flex');
+
+            if (currentImages.length === 0) {
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                return;
+            }
+
+            galleryGrid.classList.remove('hidden');
+            galleryGrid.innerHTML = '';
+
+            currentImages.forEach((img, index) => {
+                const card = document.createElement('div');
+                card.className = 'media-card cursor-pointer animate-fade-in';
+                card.style.animationDelay = `${(index % 10) * 0.05}s`;
+                card.onclick = () => openLightbox(index);
+
+                // Use direct download_url for image source
+                card.innerHTML = `
+                    <img src="${img.download_url}" alt="${img.name}" loading="lazy" onerror="this.src='https://placehold.co/400x300/1e293b/94a3b8?text=Lỗi+tải+ảnh'">
+                    <div class="media-overlay">
+                        <h4 class="text-white font-medium text-sm truncate">${img.name}</h4>
+                        <p class="text-slate-300 text-xs mt-1">${(img.size / 1024).toFixed(1)} KB</p>
+                    </div>
+                `;
+                galleryGrid.appendChild(card);
+            });
+        }
+
+        // Lightbox Logic
+        function openLightbox(index) {
+            currentLightboxIndex = index;
+            updateLightbox();
+            lightbox.classList.remove('hidden');
+            lightbox.classList.add('flex');
+            document.body.style.overflow = 'hidden'; // Prevent scrolling
+        }
+
+        function closeLightbox(e) {
+            if (e) e.stopPropagation();
+            lightbox.classList.add('hidden');
+            lightbox.classList.remove('flex');
+            document.body.style.overflow = '';
+            lightboxImg.src = ''; // Clear image
+        }
+
+        function navigateLightbox(e, direction) {
+            if (e) e.stopPropagation();
+            currentLightboxIndex += direction;
+            
+            // Loop around
+            if (currentLightboxIndex < 0) {
+                currentLightboxIndex = currentImages.length - 1;
+            } else if (currentLightboxIndex >= currentImages.length) {
+                currentLightboxIndex = 0;
+            }
+            
+            updateLightbox();
+        }
+
+        function updateLightbox() {
+            const imgData = currentImages[currentLightboxIndex];
+            
+            // Show low opacity while loading new image
+            lightboxImg.style.opacity = '0.5';
+            
+            lightboxImg.onload = () => { lightboxImg.style.opacity = '1'; };
+            lightboxImg.src = imgData.download_url;
+            lightboxTitle.innerText = imgData.name;
+            lightboxDownload.href = imgData.html_url; // Link to GitHub file page
+        }
+
+        // Keyboard navigation for lightbox
+        window.addEventListener('keydown', (e) => {
+            if (!lightbox.classList.contains('hidden')) {
+                if (e.key === 'Escape') closeLightbox();
+                if (e.key === 'ArrowRight') navigateLightbox(null, 1);
+                if (e.key === 'ArrowLeft') navigateLightbox(null, -1);
+            }
+        });
+
+    </script>
+</body>
+</html>
